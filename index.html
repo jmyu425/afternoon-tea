@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英式下午茶礼仪小测试</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Zhi+Mang+Xing&display=swap');
+
+    :root {
+        --ink-color: #2b2b2b;
+        --paper-bg: #e8dfc8;
+        --book-color: #363431;
+        --note-color: #f5eedc;
+        --page-color: #d4c7b0;
+        --red-ink: #9b281f;
+    }
+
+    body {
+        margin: 0;
+        background-color: var(--paper-bg);
+        background-image: radial-gradient(circle, rgba(0,0,0,0.02) 1px, transparent 1px);
+        background-size: 10px 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+        font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    }
+
+    #start-hint {
+        position: absolute;
+        bottom: 10%;
+        font-size: 20px;
+        color: var(--ink-color);
+        opacity: 0.6;
+        animation: breath 2s infinite ease-in-out;
+        pointer-events: none;
+        z-index: 1000;
+    }
+    @keyframes breath { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+
+    #scene {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        transition: transform 1.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 1s;
+        transform-origin: 65% 50%;
+    }
+
+    /* 结局画面 - 时钟 */
+    #final-scene {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 2s;
+    }
+    .clock {
+        width: 200px; height: 200px;
+        border: 6px solid var(--ink-color);
+        border-radius: 50%;
+        position: relative;
+        margin-bottom: 30px;
+    }
+    .hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; background: var(--ink-color); }
+    .hour-hand { width: 6px; height: 60px; margin-left: -3px; transition: transform 3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+    .min-hand { width: 4px; height: 80px; margin-left: -2px; }
+
+    /* 书本与交互元素 */
+    .book-container { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; height: 420px; }
+    .book-cover { position: absolute; width: 100%; height: 100%; background-color: var(--book-color); border: 3px solid var(--ink-color); border-radius: 2px 15px 3px 15px / 15px 5px 15px 2px; box-shadow: 12px 12px 0px rgba(43, 43, 43, 0.9); cursor: pointer; z-index: 50; display: flex; justify-content: center; align-items: center; }
+    .book-title { color: #d4c7b0; font-size: 26px; writing-mode: vertical-lr; letter-spacing: 6px; font-weight: bold; transform: rotate(-1deg); }
+    .page-chunk { position: absolute; background-color: var(--page-color); border-right: 2px solid var(--ink-color); box-shadow: 2px 0px 0px rgba(43,43,43,0.2); }
+    .chunk-0 { right: -16px; width: 16px; top: 1.5%; height: 97%; z-index: 5; border: 2px solid var(--ink-color); border-left: none; }
+    .chunk-1 { right: -12px; width: 12px; top: 1.8%; height: 96.4%; z-index: 15; }
+    .chunk-2 { right: -8px; width: 8px; top: 1.2%; height: 97.6%; z-index: 25; }
+    .chunk-3 { right: -4px; width: 4px; top: 1.6%; height: 96.8%; z-index: 35; }
+    .note-corner { position: absolute; width: 110px; height: 75px; background-color: var(--note-color); border: 2px solid var(--ink-color); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; cursor: pointer; opacity: 0; right: 15px; visibility: hidden; transition: right 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s, transform 0.2s; box-shadow: 3px 3px 0px rgba(43, 43, 43, 0.3); }
+    .note-corner.popped { opacity: 1; visibility: visible; }
+    #corner0 { top: 22%; z-index: 10; transform: rotate(4deg); }
+    #corner1 { top: 38%; z-index: 20; transform: rotate(-3deg); }
+    #corner2 { top: 54%; z-index: 30; transform: rotate(7deg); }
+    #corner3 { top: 72%; z-index: 40; transform: rotate(-5deg); }
+    .note-corner.popped { right: -85px; }
+    .note-corner.popped:hover { right: -100px; transform: rotate(2deg) scale(1.05); background-color: #fff8e7; z-index: 60;}
+
+    /* 弹窗样式 */
+    #overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(232, 223, 200, 0.85); display: none; justify-content: center; align-items: center; z-index: 100; opacity: 0; transition: opacity 0.4s; }
+    .full-note { width: 520px; min-height: 280px; background-color: var(--note-color); border: 3px solid var(--ink-color); box-shadow: 15px 15px 0px rgba(43, 43, 43, 0.9); border-radius: 2px 255px 3px 255px / 255px 5px 225px 3px; padding: 60px 40px; font-size: 22px; line-height: 2.2; cursor: pointer; text-align: center; }
+    .blank { display: inline-block; padding: 0 10px; border-bottom: 2px solid var(--ink-color); color: transparent; position: relative; text-align: center; vertical-align: bottom; }
+    .revealed { font-family: 'Zhi Mang Xing', cursive; color: var(--red-ink); font-size: 36px; line-height: 0; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%) rotate(-2deg); white-space: nowrap; }
+    .hint { display: block; font-size: 14px; color: #777; margin-top: 50px; }
+</style>
+</head>
+<body>
+
+<div id="start-hint">点击礼仪书以开始测试</div>
+
+<div id="scene">
+    <div class="book-container" id="book-container">
+        <div class="page-chunk chunk-0"></div>
+        <div class="note-corner" id="corner0" onclick="openNote(0, event)"></div>
+        <div class="page-chunk chunk-1"></div>
+        <div class="note-corner" id="corner1" onclick="openNote(1, event)"></div>
+        <div class="page-chunk chunk-2"></div>
+        <div class="note-corner" id="corner2" onclick="openNote(2, event)"></div>
+        <div class="page-chunk chunk-3"></div>
+        <div class="note-corner" id="corner3" onclick="openNote(3, event)"></div>
+        <div class="book-cover" onclick="startSequence()">
+            <div class="book-title">Etiquette</div>
+        </div>
+    </div>
+</div>
+
+<div id="final-scene">
+    <div class="clock">
+        <div class="hand min-hand" id="min-hand" style="transform: rotate(0deg);"></div>
+        <div class="hand hour-hand" id="hour-hand" style="transform: rotate(0deg);"></div>
+    </div>
+    <h1 style="font-family: 'Zhi Mang Xing', cursive;">是时候赴宴了！</h1>
+</div>
+
+<div id="overlay" onclick="closeNote(event)">
+    <div class="full-note" id="full-note" onclick="revealAnswer(event)">
+        <div id="question-container" style="font-weight:bold;"></div>
+        <span class="hint">( 点击此处显示答案，点击外部空白处可收回 )</span>
+    </div>
+</div>
+
+<script>
+    let isAwake = false;
+    let answeredCount = 0;
+    let currentIndex = 0; 
+
+    const quizData = [
+        { html: `茶会通常在 <span class='blank' id='b0_0' style='min-width:120px'></span> 举办。`, ans: ['下午四点'], done: false },
+        { html: `所有的餐点要 <span class='blank' id='b1_0' style='min-width:240px'></span> 来吃。`, ans: ['从上到下、由咸到甜'], done: false },
+        { html: `司康或者松饼通常会抹上 <span class='blank' id='b2_0' style='min-width:160px'></span>。`, ans: ['奶油和果酱'], done: false },
+        { html: `饮茶时要 <span class='blank' id='b3_0' style='min-width:50px'></span> 手持碟，<span class='blank' id='b3_1' style='min-width:50px'></span> 手扶杯。`, ans: ['左', '右'], done: false }
+    ];
+
+    function startSequence() {
+        if (isAwake) return;
+        isAwake = true;
+        document.getElementById('start-hint').style.display = 'none';
+        document.getElementById('book-container').classList.add('shake');
+        setTimeout(() => {
+            document.getElementById('scene').style.transform = 'scale(2.2) translateX(-20%)';
+            for(let i = 0; i < 4; i++) {
+                setTimeout(() => document.getElementById('corner' + i).classList.add('popped'), i * 150);
+            }
+        }, 500);
+    }
+
+    function openNote(index, event) {
+        event.stopPropagation();
+        currentIndex = index; 
+        const overlay = document.getElementById('overlay');
+        const currentData = quizData[index];
+        
+        // 渲染题目
+        document.getElementById('question-container').innerHTML = currentData.html;
+        
+        // 如果这道题之前已经点亮过，再次打开时直接显示答案
+        if (currentData.done) {
+            currentData.ans.forEach((ans, i) => {
+                const b = document.getElementById(`b${currentIndex}_${i}`); 
+                if(b) b.innerHTML = `<span class="revealed">${ans}</span>`;
+            });
+        }
+
+        overlay.style.display = 'flex';
+        setTimeout(() => overlay.style.opacity = '1', 50);
+    }
+
+    function revealAnswer(event) {
+        event.stopPropagation();
+        const currentData = quizData[currentIndex]; 
+        
+        // 无论点几遍，都将答案填充上去
+        currentData.ans.forEach((ans, i) => {
+            const b = document.getElementById(`b${currentIndex}_${i}`); 
+            if(b) b.innerHTML = `<span class="revealed">${ans}</span>`;
+        });
+        
+        // 只有第一次点时会计入总完成数
+        if (!currentData.done) {
+            currentData.done = true;
+            answeredCount++;
+        }
+    }
+
+    function closeNote(event) {
+        if(event) event.stopPropagation();
+        document.getElementById('overlay').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('overlay').style.display = 'none';
+            // 当4道题全部被点开过后，关闭弹窗时触发结局
+            if (answeredCount === 4) triggerFinalScene();
+        }, 400);
+    }
+
+    function triggerFinalScene() {
+        document.getElementById('scene').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('scene').style.display = 'none';
+            const final = document.getElementById('final-scene');
+            final.style.display = 'flex';
+            setTimeout(() => {
+                final.style.opacity = '1';
+                document.getElementById('hour-hand').style.transform = 'rotate(120deg)';
+                document.getElementById('min-hand').style.transform = 'rotate(0deg)';
+            }, 100);
+        }, 1000);
+    }
+</script>
+</body>
+</html>
